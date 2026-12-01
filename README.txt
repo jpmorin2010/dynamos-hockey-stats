@@ -1,9 +1,15 @@
-DYNAMOS HOCKEY STATS — VERSION 1.9.73
+DYNAMOS HOCKEY STATS — VERSION 1.9.74
 
 Base: code source v1.9.72 fourni par l’utilisateur.
-Correctif: l’onglet Joueurs de l’export Excel ajoute la colonne ExpectedGoals à la fin, sans déplacer les autres colonnes. La valeur est la somme du xG des événements de type shot et goal associés au joueur, conformément au calcul des statistiques de l’application. Les tirs manqués et bloqués sont exclus.
 
-Le xG par événement était déjà présent dans l’onglet Événements de l’export v1.9.72; cette révision ajoute son total par joueur à l’onglet Joueurs.
+Export Excel multi-match — feuille Joueurs :
+- `ExpectedGoals` : somme du xG des tirs cadrés et des buts attribués au joueur, en cohérence avec les statistiques affichées dans l’application.
+- `PowerPlayGoals` : buts attribués au joueur avec la situation `powerplay` (avantage numérique).
+- `ShortHandedGoals` : buts attribués au joueur avec la situation `shorthanded` (désavantage numérique).
+
+Ces trois colonnes sont ajoutées après les colonnes d’origine, sans déplacer leur position. Les buts à filet désert ne sont pas comptés comme buts en avantage ou désavantage numérique.
+
+Le xG par événement était déjà présent dans l’onglet Événements de l’export v1.9.72; cette révision ajoute aussi les totaux xG, PPG et SHG par joueur.
 
 Le rétablissement du mode de calcul après import doit être fait dans la macro VBA du classeur GameRoster; cette archive de l’application ne contient pas cette macro.
 
