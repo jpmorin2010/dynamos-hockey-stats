@@ -1,13 +1,10 @@
-DYNAMOS HOCKEY STATS — VERSION 1.9.1 BÊTA
+DYNAMOS HOCKEY STATS — VERSION 1.9.73
 
-Correctif ciblé Google Drive :
-- Version affichée dans l’en-tête.
-- Suppression de la tentative OAuth automatique au chargement : le flux Google doit être déclenché par un clic réel.
-- La demande d’autorisation ne force plus le consentement à chaque tentative.
-- Diagnostic distinct du retour OAuth et de l’accès à l’API Drive.
-- Les données locales ne sont pas modifiées par un échec d’autorisation.
+Base: code source v1.9.72 fourni par l’utilisateur.
+Correctif: l’onglet Joueurs de l’export Excel ajoute la colonne ExpectedGoals à la fin, sans déplacer les autres colonnes. La valeur est la somme du xG des événements de type shot et goal associés au joueur, conformément au calcul des statistiques de l’application. Les tirs manqués et bloqués sont exclus.
 
-Installation : remplacer les fichiers du dépôt GitHub Pages par le contenu de ce dossier.
-Faire une sauvegarde JSON avant la mise à jour.
+Le xG par événement était déjà présent dans l’onglet Événements de l’export v1.9.72; cette révision ajoute son total par joueur à l’onglet Joueurs.
 
-Limite : cette version ne peut pas corriger la configuration du projet Google Cloud. Si Google refuse le compte, vérifier que le compte utilisé est inscrit dans Audience > Test users du projet OAuth, et que Google Drive API est activée.
+Le rétablissement du mode de calcul après import doit être fait dans la macro VBA du classeur GameRoster; cette archive de l’application ne contient pas cette macro.
+
+Faire une sauvegarde JSON avant une mise à jour et déployer les fichiers selon la procédure existante.

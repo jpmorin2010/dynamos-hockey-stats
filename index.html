@@ -25,7 +25,7 @@ header{padding:9px 12px}header small{display:none}.title-line h1{font-size:17px}
 .record-event-row,.center-actions{justify-content:center}.record-event-row button{min-width:210px}.center-actions button{min-width:145px}
 </style></head>
 <body>
-<header><div class="row between"><div class="title-line"><h1>🏒 DYNAMOS HOCKEY STATS</h1><span class="version-tag">v1.9.72</span></div><span class="pill hidden" id="saveState">● Sauvegardé</span></div></header>
+<header><div class="row between"><div class="title-line"><h1>🏒 DYNAMOS HOCKEY STATS</h1><span class="version-tag">v1.9.73</span></div><span class="pill hidden" id="saveState">● Sauvegardé</span></div></header>
 <main>
 <div class="tabs">
 <button class="tab active" data-tab="live">Match</button><button class="tab" data-tab="teams">Équipes & joueurs</button><button class="tab" data-tab="stats">Statistiques</button><button class="tab" data-tab="backup">Sauvegarde</button>
@@ -124,7 +124,7 @@ const DRIVE_FILE_NAME='Dynamos Hockey Stats - backup.json';
 let driveAccessToken=null,driveTokenClient=null,driveSyncTimer=null,driveAuthPending=false;
 const DRIVE_META_KEY='dynamos-hockey-drive-sync-v1';
 const DRIVE_CONNECTED_KEY='dynamos-hockey-drive-connected-v1';
-const APP_VERSION='1.9.71';
+const APP_VERSION='1.9.73';
 function getDriveMeta(){try{return JSON.parse(localStorage.getItem(DRIVE_META_KEY))||{}}catch(e){return {}}}
 function setDriveMeta(m){localStorage.setItem(DRIVE_META_KEY,JSON.stringify(m))}
 function dataHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
@@ -323,7 +323,7 @@ async function saveXlsx(bytes,filename){const blob=new Blob([bytes],{type:'appli
 function buildExcelExport(selectedGames){
  const sheets=[],matchRows=[['ID Match','Match Excel #','Date','Visiteur','Local','Score visiteur','Score local','Événements']];
  const eventRows=[['ID Match','Date','Visiteur','Local','Période','Temps','Équipe','Événement','Numéro','Joueur','Force','xG','Gardien']];
- const playerRows=[['ID Match','Date','Équipe','Joueur','B','A','PTS','+/-','Tirs cadrés','Tirs tentés','Tirs bloqués','Tirs manqués','MAJ gagnées','MAJ perdues','Total MAJ','Revirements']];
+ const playerRows=[['ID Match','Date','Équipe','Joueur','B','A','PTS','+/-','Tirs cadrés','Tirs tentés','Tirs bloqués','Tirs manqués','MAJ gagnées','MAJ perdues','Total MAJ','Revirements','ExpectedGoals']];
  const goalieRows=[['ID Match','Date','Équipe','Gardien','Tirs contre','Arrêts','Buts alloués','SV%','xGA']];
  selectedGames.forEach(g=>{
   const away=team(g.away),home=team(g.home),awayName=away?.name||'',homeName=home?.name||'',awayScore=g.events.filter(e=>e.type==='goal'&&e.team===g.away).length,homeScore=g.events.filter(e=>e.type==='goal'&&e.team===g.home).length,mid=String(g.id??g.date??'');
@@ -332,10 +332,10 @@ function buildExcelExport(selectedGames){
   [g.away,g.home].forEach(tid=>{let t=team(tid);(t?.players||[]).filter(p=>String(p.num)!=='999').forEach(p=>{
    let ev=g.events, b=ev.filter(e=>e.type==='goal'&&e.team===tid&&e.scorer===p.id).length,a=ev.filter(e=>e.type==='goal'&&e.team===tid&&(e.assist1===p.id||e.assist2===p.id)).length,
    plus=ev.filter(e=>e.type==='goal'&&e.strength==='even'&&e.plus?.includes(p.id)).length,minus=ev.filter(e=>e.type==='goal'&&e.strength==='even'&&e.minus?.includes(p.id)).length,
-   shots=ev.filter(e=>e.team===tid&&e.player===p.id&&['shot','goal'].includes(e.type)).length,attempts=ev.filter(e=>e.team===tid&&e.player===p.id&&['shot','goal','miss','blocked'].includes(e.type)).length,
+   shots=ev.filter(e=>e.team===tid&&e.player===p.id&&['shot','goal'].includes(e.type)).length,xg=ev.filter(e=>e.team===tid&&e.player===p.id&&['shot','goal'].includes(e.type)).reduce((sum,e)=>sum+(Number(e.xg)||0),0),attempts=ev.filter(e=>e.team===tid&&e.player===p.id&&['shot','goal','miss','blocked'].includes(e.type)).length,
    blocked=ev.filter(e=>e.team===tid&&e.player===p.id&&e.type==='blocked').length,miss=ev.filter(e=>e.team===tid&&e.player===p.id&&e.type==='miss').length,
    fw=ev.filter(e=>e.team===tid&&e.player===p.id&&e.type==='faceoff').length,fl=ev.filter(e=>e.team===tid&&e.player===p.id&&e.type==='faceoffLost').length,turnovers=ev.filter(e=>e.team===tid&&e.player===p.id&&e.type==='turnover').length;
-   playerRows.push([mid,g.date||'',t.name,`#${p.num} ${p.name||''}`,b,a,b+a,plus-minus,shots,attempts,blocked,miss,fw,fl,fw+fl,turnovers]);
+   playerRows.push([mid,g.date||'',t.name,`#${p.num} ${p.name||''}`,b,a,b+a,plus-minus,shots,attempts,blocked,miss,fw,fl,fw+fl,turnovers,xg]);
   });});
   [g.away,g.home].forEach(tid=>{let t=team(tid);(t?.players||[]).forEach(p=>{let faced=g.events.filter(e=>e.goalieId===p.id&&['shot','goal'].includes(e.type));if(!faced.length)return;let sa=faced.length,ga=faced.filter(e=>e.type==='goal').length,sv=sa-ga,xga=faced.reduce((sum,e)=>sum+(Number(e.xg)||0),0);goalieRows.push([mid,g.date||'',t.name,`#${p.num} ${p.name||''}`,sa,sv,ga,sa?((sv/sa)*100).toFixed(1)+'%':'',xga.toFixed(2)]); });});
  });
