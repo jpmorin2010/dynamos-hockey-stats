@@ -27,7 +27,7 @@ header{padding:9px 12px}header small{display:none}.title-line h1{font-size:17px}
 .stats-heading{gap:8px}.stats-heading h2{margin:0}.stats-heading button{white-space:nowrap;padding:9px 10px;font-size:12px}@media(max-width:380px){.stats-heading button{font-size:11px;padding:8px 7px}}
 </style></head>
 <body>
-<header><div class="row between"><div class="title-line"><h1>🏒 DYNAMOS HOCKEY STATS</h1><span class="version-tag">v1.9.77</span></div><span class="pill hidden" id="saveState">● Sauvegardé</span></div></header>
+<header><div class="row between"><div class="title-line"><h1>🏒 DYNAMOS HOCKEY STATS</h1><span class="version-tag">v1.9.78</span></div><span class="pill hidden" id="saveState">● Sauvegardé</span></div></header>
 <main>
 <div class="tabs">
 <button class="tab active" data-tab="live">Match</button><button class="tab" data-tab="teams">Équipes & joueurs</button><button class="tab" data-tab="stats">Statistiques</button><button class="tab" data-tab="backup">Sauvegarde</button>
@@ -116,7 +116,7 @@ header{padding:9px 12px}header small{display:none}.title-line h1{font-size:17px}
 <p class="small muted">Les données sont enregistrées immédiatement sur ce téléphone. La synchronisation Drive se fait lorsque l'application est ouverte et connectée à Internet. L'application tente de rétablir automatiquement l'autorisation Google à l'ouverture. Si Google exige une nouvelle autorisation, appuyez sur Connecter Google Drive.</p>
 </div>
 <div class="panel"><h2>Sauvegarde et exportation</h2><p class="muted">Les données sont conservées sur cet appareil. Exportez régulièrement une copie pour éviter toute perte.</p><div class="row"><button id="exportJson">Exporter toutes les données (JSON)</button><button id="exportCsv" class="secondary">Exporter les événements (CSV)</button><button id="exportExcel" class="secondary">Exporter le match pour Excel</button></div><div class="panel" style="margin:12px 0;background:var(--panel2)"><h3>Préférences d’export Excel</h3><p class="muted small">Choisissez un dossier d’export par défaut. Le navigateur demandera l’autorisation de l’utiliser.</p><div class="row"><button id="setExportFolder" class="secondary">Choisir le dossier par défaut</button><button id="clearExportFolder" class="secondary">Retirer le dossier par défaut</button></div><div id="exportFolderStatus" class="note small" style="margin-top:8px">Aucun dossier par défaut.</div></div><h3>Restaurer une sauvegarde</h3><input type="file" id="importFile" accept=".json,application/json"><p class="small muted">La restauration remplace les données locales actuelles.</p></div><div class="panel"><h2>À propos</h2><p class="muted small">Prototype local de Dynamos Hockey Stats. Aucune donnée n'est envoyée à un serveur. Pour une utilisation durable, faites des exports JSON réguliers.</p></div></section>
-<div class="footer">Dynamos Hockey Stats · Version 1.9.77 · Données locales + Google Drive</div>
+<div class="footer">Dynamos Hockey Stats · Version 1.9.78 · Données locales + Google Drive</div>
 </main><div class="toast" id="toast"></div>
 <script>
 const KEY='dynamos-hockey-stats-v1';
@@ -126,7 +126,7 @@ const DRIVE_FILE_NAME='Dynamos Hockey Stats - backup.json';
 let driveAccessToken=null,driveTokenClient=null,driveSyncTimer=null,driveAuthPending=false;
 const DRIVE_META_KEY='dynamos-hockey-drive-sync-v1';
 const DRIVE_CONNECTED_KEY='dynamos-hockey-drive-connected-v1';
-const APP_VERSION='1.9.77';
+const APP_VERSION='1.9.78';
 function getDriveMeta(){try{return JSON.parse(localStorage.getItem(DRIVE_META_KEY))||{}}catch(e){return {}}}
 function setDriveMeta(m){localStorage.setItem(DRIVE_META_KEY,JSON.stringify(m))}
 function dataHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
@@ -366,21 +366,70 @@ function buildExcelExport(selectedGames){
  async function exportStatsImage(){
  const target=document.querySelector('#stats .panel');if(!target)return;
  const button=document.getElementById('exportStatsImage');if(button){button.disabled=true;button.textContent='Préparation…'}
+ let clone=null;
  try{
-  const clone=target.cloneNode(true);clone.style.width=target.clientWidth+'px';clone.style.maxWidth='none';clone.style.height='auto';clone.style.maxHeight='none';clone.style.overflow='visible';clone.style.margin='0';
-  const originals=[target,...target.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
-  originals.forEach((node,i)=>{const copy=copies[i];if(!copy)return;const cs=getComputedStyle(node);let css='';for(let j=0;j<cs.length;j++){const k=cs[j];css+=`${k}:${cs.getPropertyValue(k)};`;}copy.setAttribute('style',(copy.getAttribute('style')||'')+';'+css);});
+  // Recréer le panneau dans le DOM pour conserver sa mise en page, sans utiliser
+  // foreignObject (qui rend le canvas « tainted » dans plusieurs navigateurs).
+  clone=target.cloneNode(true);
   clone.querySelector('#exportStatsImage')?.remove();
-  clone.querySelectorAll('.tablewrap').forEach(w=>{w.style.overflow='visible';w.style.width='max-content';});
-  const tableWidths=[...target.querySelectorAll('.tablewrap')].map(w=>w.scrollWidth);
-  const width=Math.ceil(Math.max(target.clientWidth,...tableWidths)+24),height=Math.ceil(target.scrollHeight+24);clone.style.width=width+'px';clone.style.height='auto';
-  const html=new XMLSerializer().serializeToString(clone),svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;background:#111d31;padding:12px;box-sizing:border-box">${html}</div></foreignObject></svg>`;
-  const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Le navigateur ne peut pas convertir les statistiques en image.'));img.src=url;});
-  const canvas=document.createElement('canvas');canvas.width=width*2;canvas.height=height*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#111d31';ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);URL.revokeObjectURL(url);
-  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!png)throw new Error('Création du fichier PNG impossible.');
-  const a=document.createElement('a');a.href=URL.createObjectURL(png);a.download=`dynamos-statistiques-${game()?.date||new Date().toISOString().slice(0,10)}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Image des statistiques exportée.');
- }catch(e){console.error(e);toast(e.message||'Impossible de créer l’image.');}finally{if(button){button.disabled=false;button.textContent='Exporter en image'}}
+  clone.style.cssText += ';position:fixed!important;left:-20000px!important;top:0!important;z-index:-1!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;';
+  clone.style.width=Math.max(target.clientWidth,target.scrollWidth)+'px';
+  clone.querySelectorAll('.tablewrap').forEach(w=>{w.style.overflow='visible';w.style.width='max-content';w.style.maxWidth='none';});
+  document.body.appendChild(clone);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const pad=24, rect=clone.getBoundingClientRect();
+  const width=Math.ceil(Math.max(clone.scrollWidth,rect.width)+pad*2);
+  const height=Math.ceil(Math.max(clone.scrollHeight,rect.height)+pad*2);
+  const scale=2,canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=height*scale;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas non disponible.');
+  ctx.scale(scale,scale);ctx.fillStyle='#111d31';ctx.fillRect(0,0,width,height);
+  const base=clone.getBoundingClientRect();
+  const elements=[clone,...clone.querySelectorAll('*')];
+  // Fonds, contours et séparateurs sont dessinés directement : aucune image ou
+  // ressource externe n'est copiée dans le canvas.
+  for(const el of elements){
+   if(el instanceof SVGElement)continue;
+   const r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;
+   const cs=getComputedStyle(el),x=r.left-base.left+pad,y=r.top-base.top+pad;
+   if(cs.display==='none'||cs.visibility==='hidden')continue;
+   if(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'){
+    ctx.fillStyle=cs.backgroundColor;ctx.fillRect(x,y,r.width,r.height);
+   }
+   const bw=parseFloat(cs.borderTopWidth)||0;
+   if(bw>0&&cs.borderTopStyle!=='none'){ctx.strokeStyle=cs.borderTopColor;ctx.lineWidth=Math.max(1,bw);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r.width,y);ctx.stroke();}
+   const bb=parseFloat(cs.borderBottomWidth)||0;
+   if(bb>0&&cs.borderBottomStyle!=='none'){ctx.strokeStyle=cs.borderBottomColor;ctx.lineWidth=Math.max(1,bb);ctx.beginPath();ctx.moveTo(x,y+r.height);ctx.lineTo(x+r.width,y+r.height);ctx.stroke();}
+  }
+  // Texte dessiné mot par mot à partir des positions réellement calculées par
+  // le navigateur; cela fonctionne aussi pour les cellules de tableaux.
+  const walker=document.createTreeWalker(clone,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+   const node=walker.currentNode,text=node.nodeValue||'';if(!text.trim())continue;
+   const parent=node.parentElement;if(!parent||parent.closest('script,style,button'))continue;
+   const cs=getComputedStyle(parent);if(cs.display==='none'||cs.visibility==='hidden')continue;
+   ctx.fillStyle=cs.color||'#fff';ctx.font=`${cs.fontStyle} ${cs.fontVariant} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;ctx.textBaseline='alphabetic';
+   const re=/\S+/g;let m;
+   while((m=re.exec(text))!==null){
+    const range=document.createRange();range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
+    const rr=range.getBoundingClientRect();if(!rr.width||!rr.height)continue;
+    ctx.fillText(m[0],rr.left-base.left+pad,rr.bottom-base.top+pad-2,Math.max(rr.width+2,4));
+   }
+  }
+  // La carte des tirs est un SVG interne à l'application. On la dessine si le
+  // navigateur peut la rasteriser; le reste du rapport reste exportable sinon.
+  const svg=clone.querySelector('svg#heatmap');
+  if(svg){
+   try{
+    const r=svg.getBoundingClientRect(),svgText=new XMLSerializer().serializeToString(svg);
+    const svgBlob=new Blob([svgText],{type:'image/svg+xml;charset=utf-8'}),svgUrl=URL.createObjectURL(svgBlob),img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=svgUrl;});
+    ctx.drawImage(img,r.left-base.left+pad,r.top-base.top+pad,r.width,r.height);URL.revokeObjectURL(svgUrl);
+   }catch(svgError){console.warn('Carte des tirs omise dans l’image exportée',svgError);}
+  }
+  const png=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Création du fichier PNG impossible.')),'image/png'));
+  const url=URL.createObjectURL(png),a=document.createElement('a');a.href=url;a.download=`dynamos-statistiques-${game()?.date||new Date().toISOString().slice(0,10)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Image des statistiques exportée.');
+ }catch(e){console.error('Export PNG error:',e);toast(e.message||'Impossible de créer l’image.');}
+ finally{if(clone?.parentNode)clone.remove();if(button){button.disabled=false;button.textContent='Exporter en image'}}
 }
  document.getElementById('exportStatsImage')?.addEventListener('click',exportStatsImage);
 document.getElementById('exportExcel').onclick=excelExport;
